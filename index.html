@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#060b19" />
+  <title>MapleStory Ore & Meso Flipper</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Prompt', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #060b19;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-6px) rotate(3deg); }
+    }
+    .animate-float {
+      animation: floatSlow 3.5s ease-in-out infinite;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(18px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .stagger-1 { animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .stagger-2 { animation: fadeSlideUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both; }
+    .stagger-3 { animation: fadeSlideUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.16s both; }
+
+    .shimmer-card {
+      position: relative;
+      overflow: hidden;
+    }
+    .shimmer-card::after {
+      content: "";
+      position: absolute;
+      top: -50%;
+      left: -120%;
+      width: 60%;
+      height: 200%;
+      background: linear-gradient(
+        to right,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.06) 50%,
+        rgba(255, 255, 255, 0) 100%
+      );
+      transform: rotate(25deg);
+      animation: shimmerSweep 6s infinite ease-in-out;
+      pointer-events: none;
+    }
+    @keyframes shimmerSweep {
+      0%, 65% { left: -120%; }
+      100% { left: 180%; }
+    }
+
+    .btn-press {
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-press:active {
+      transform: scale(0.93);
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.9) translateY(12px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-animate {
+      animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 18px rgba(16, 185, 129, 0.35); }
+      50% { box-shadow: 0 0 28px rgba(16, 185, 129, 0.65); }
+    }
+    .glow-emerald {
+      animation: pulseGlow 2.8s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-28 sm:pb-12 pt-4 px-3.5 sm:px-6 relative">
+  <!-- Ambient Glow -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+    <div class="absolute -top-24 -left-24 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl"></div>
+    <div class="absolute top-1/3 -right-24 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl"></div>
+  </div>
+
+  <div class="max-w-lg lg:max-w-5xl mx-auto">
+    <!-- Mobile Header -->
+    <div class="flex items-center justify-between mb-4 px-1 stagger-1">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-xl shadow-lg shadow-amber-500/20 animate-float">
+          🍁
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-base sm:text-xl font-extrabold text-white leading-tight">
+              Ore &amp; Meso Flipper
+            </h1>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              PRO
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-400">
+            คำนวณขายแร่ฟอกเอ็ม &amp; การ์ดส่งลูกค้า
+          </p>
+        </div>
+      </div>
+
+      <!-- Tax Pill Switcher -->
+      <div class="flex bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+        <button type="button" id="tax3Btn" onclick="setTax(3)"
+          class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500 text-slate-950 shadow transition">
+          ร้าน 3%
+        </button>
+        <button type="button" id="tax5Btn" onclick="setTax(5)"
+          class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-400 transition">
+          เทรด 5%
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
+      <!-- Customer Result Card (Top on Mobile!) -->
+      <div class="lg:col-span-7 lg:order-2 space-y-4 stagger-1">
+        <div class="shimmer-card bg-gradient-to-br from-emerald-950/90 via-slate-900 to-slate-950 border-2 border-emerald-500/40 rounded-3xl p-4 sm:p-6 shadow-2xl">
+          <div class="flex items-center justify-between border-b border-emerald-500/20 pb-3 mb-3.5">
+            <div>
+              <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                สรุปความคุ้มค่าสำหรับลูกค้า
+              </span>
+              <h2 class="text-base sm:text-lg font-extrabold text-white mt-0.5">
+                ซื้อแร่ไปตั้งร้านขายต่อ
+              </h2>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-bold" id="badgeQty">
+              1 ก้อน
+            </span>
+          </div>
+
+          <!-- 2 Main Metric Boxes -->
+          <div class="grid grid-cols-2 gap-2.5 sm:gap-3.5 mb-3.5">
+            <div class="bg-slate-950/80 border border-emerald-500/30 rounded-2xl p-3 sm:p-4 relative overflow-hidden">
+              <div class="text-[11px] sm:text-xs text-slate-400 leading-snug">เฉลี่ยเงินเอ็มที่ได้</div>
+              <div class="flex items-baseline gap-1 mt-1">
+                <span id="custEffectiveRate" class="text-2xl sm:text-4xl font-black text-emerald-400 tracking-tight">5.55</span>
+                <span class="text-xs sm:text-sm font-semibold text-slate-300">บ./1M</span>
+              </div>
+              <div class="text-[10px] sm:text-[11px] text-emerald-300/80 mt-1 truncate" id="custNetMesoText">
+                สุทธิ 6.305M/ก้อน
+              </div>
+            </div>
+
+            <div class="bg-slate-950/80 border border-amber-500/30 rounded-2xl p-3 sm:p-4 relative overflow-hidden">
+              <div class="text-[11px] sm:text-xs text-slate-400 leading-snug">
+                ถูกกว่าตลาด (<span id="marketRefText">7.0</span> บ.)
+              </div>
+              <div class="flex items-baseline gap-1 mt-1">
+                <span id="cheaperAmount" class="text-2xl sm:text-4xl font-black text-amber-400 tracking-tight">-1.45</span>
+                <span class="text-xs sm:text-sm font-semibold text-slate-300">บ./1M</span>
+              </div>
+              <div class="text-[10px] sm:text-[11px] font-bold text-emerald-400 mt-1 truncate" id="cheaperPercentText">
+                ประหยัด 20.71%
+              </div>
+            </div>
+          </div>
+
+          <!-- Compact Breakdown -->
+          <div class="bg-slate-950/70 rounded-2xl p-3.5 space-y-2 text-xs sm:text-sm border border-slate-800/90">
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">ราคาแร่ที่ซื้อ:</span>
+              <span class="font-bold text-white" id="rowBuyPrice">35 บ./ก้อน (รวม 35 บ.)</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">ตั้งร้านขายราคา:</span>
+              <span class="font-bold text-slate-200" id="rowResalePrice">6,500,000 Meso</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">หักภาษีตั้งร้าน (<span id="rowTaxRate">3</span>%):</span>
+              <span class="font-semibold text-rose-400" id="rowTaxDeduct">-195,000 Meso</span>
+            </div>
+            <div class="flex justify-between items-center border-t border-slate-800/90 pt-2">
+              <span class="text-slate-300 font-semibold">เอ็มสุทธิเข้าตัวรวม:</span>
+              <span class="font-extrabold text-emerald-400" id="rowNetTotalMeso">6.305M (6,305,000)</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-300 font-semibold">ประหยัดเงินสดรวม:</span>
+              <span class="font-extrabold text-amber-400" id="rowTotalSavedThb">+9.14 บาท</span>
+            </div>
+          </div>
+
+          <!-- Desktop Action Buttons -->
+          <div class="hidden sm:grid grid-cols-2 gap-3 mt-4">
+            <button type="button" onclick="exportToJPG()"
+              class="btn-press glow-emerald w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              บันทึกเป็นรูปภาพ (JPG)
+            </button>
+
+            <button type="button" onclick="copyPitchText()" id="copyBtnDesktop"
+              class="btn-press w-full py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer">
+              <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              คัดลอกข้อความ
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inputs & Seller Profit (5 cols) -->
+      <div class="lg:col-span-5 lg:order-1 space-y-4 stagger-2">
+        <div class="bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              ตั้งค่าตัวเลขซื้อ-ขาย
+            </h3>
+            <button type="button" onclick="resetDefaults()" class="text-[11px] text-slate-400 hover:text-amber-400 underline">
+              รีเซ็ตค่าเริ่มต้น
+            </button>
+          </div>
+
+          <!-- 2-Column Compact Grid for Market & My Cost -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-slate-950/80 p-2.5 rounded-2xl border border-slate-800">
+              <label class="block text-[11px] text-slate-400 mb-1.5 text-center">
+                เรทตลาด (บ./1M)
+              </label>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="stepInput('marketRate', -0.5)" class="btn-press w-9 h-9 rounded-xl bg-slate-800 active:bg-slate-700 text-white font-bold text-base shrink-0">-</button>
+                <input type="number" id="marketRate" value="7" step="0.1" min="0.1" inputmode="decimal" oninput="calculate(true)"
+                  class="w-full h-9 bg-transparent text-center text-white font-extrabold text-base focus:outline-none" />
+                <button type="button" onclick="stepInput('marketRate', 0.5)" class="btn-press w-9 h-9 rounded-xl bg-slate-800 active:bg-slate-700 text-white font-bold text-base shrink-0">+</button>
+              </div>
+            </div>
+
+            <div class="bg-slate-950/80 p-2.5 rounded-2xl border border-slate-800">
+              <label class="block text-[11px] text-slate-400 mb-1.5 text-center">
+                ทุนแร่เรา (M/ก้อน)
+              </label>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="stepInput('myCostMeso', -0.5)" class="btn-press w-9 h-9 rounded-xl bg-slate-800 active:bg-slate-700 text-white font-bold text-base shrink-0">-</button>
+                <input type="number" id="myCostMeso" value="7" step="0.1" min="0.1" inputmode="decimal" oninput="calculate(true)"
+                  class="w-full h-9 bg-transparent text-center text-white font-extrabold text-base focus:outline-none" />
+                <button type="button" onclick="stepInput('myCostMeso', 0.5)" class="btn-press w-9 h-9 rounded-xl bg-slate-800 active:bg-slate-700 text-white font-bold text-base shrink-0">+</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sell Price THB -->
+          <div class="bg-slate-950/80 p-3 rounded-2xl border border-emerald-500/30">
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="text-xs font-medium text-slate-300">ราคาขายให้ลูกค้า (บาท/ก้อน)</label>
+              <div class="flex gap-1">
+                <button type="button" onclick="setSellThb(30)" class="btn-press px-2 py-0.5 text-[11px] rounded-md bg-slate-800 text-slate-300">30บ.</button>
+                <button type="button" onclick="setSellThb(35)" class="btn-press px-2 py-0.5 text-[11px] rounded-md bg-emerald-500/20 text-emerald-300 font-bold">35บ.</button>
+                <button type="button" onclick="setSellThb(40)" class="btn-press px-2 py-0.5 text-[11px] rounded-md bg-slate-800 text-slate-300">40บ.</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="stepInput('sellPriceThb', -1)" class="btn-press w-11 h-11 rounded-xl bg-slate-800 active:bg-slate-700 text-white font-bold text-xl shrink-0">-</button>
+              <input type="number" id="sellPriceThb" value="35" step="1" min="1" inputmode="decimal" oninput="calculate(true)"
+                class="w-full h-11 bg-slate-900 border border-slate-700 rounded-xl text-center text-emerald-400 font-black text-xl focus:outline-none focus:border-emerald-400" />
+              <button type="button" onclick="stepInput('sellPriceThb', 1)" class="btn-press w-11 h-11 rounded-xl bg-slate-800 active:bg-slate-700 text-white font-bold text-xl shrink-0">+</button>
+            </div>
+          </div>
+
+          <!-- Customer Resale Meso -->
+          <div class="bg-slate-950/80 p-3 rounded-2xl border border-emerald-500/30">
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="text-xs font-medium text-slate-300">ลูกค้าตั้งร้านขายต่อ (M/ก้อน)</label>
+              <div class="flex gap-1">
+                <button type="button" onclick="setResale(6.0)" class="btn-press px-2 py-0.5 text-[11px] rounded-md bg-slate-800 text-slate-300">6.0M</button>
+                <button type="button" onclick="setResale(6.3)" class="btn-press px-2 py-0.5 text-[11px] rounded-md bg-slate-800 text-slate-300">6.3M</button>
+                <button type="button" onclick="setResale(6.5)" class="btn-press px-2 py-0.5 text-[11px] rounded-md bg-emerald-500/20 text-emerald-300 font-bold">6.5M</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="stepInput('resaleMeso', -0.1)" class="btn-press w-11 h-11 rounded-xl bg-slate-800 active:bg-slate-700 text-white font-bold text-xl shrink-0">-</button>
+              <input type="number" id="resaleMeso" value="6.5" step="0.1" min="0.1" inputmode="decimal" oninput="calculate(true)"
+                class="w-full h-11 bg-slate-900 border border-slate-700 rounded-xl text-center text-emerald-400 font-black text-xl focus:outline-none focus:border-emerald-400" />
+              <button type="button" onclick="stepInput('resaleMeso', 0.1)" class="btn-press w-11 h-11 rounded-xl bg-slate-800 active:bg-slate-700 text-white font-bold text-xl shrink-0">+</button>
+            </div>
+          </div>
+
+          <!-- Quantity -->
+          <div class="bg-slate-950/80 p-3 rounded-2xl border border-slate-800">
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="text-xs font-medium text-slate-300">จำนวนที่ซื้อ (ก้อน)</label>
+              <div class="flex gap-1">
+                <button type="button" onclick="setQty(1)" class="btn-press px-2 py-0.5 text-[11px] rounded-md bg-slate-800 text-slate-300">1</button>
+                <button type="button" onclick="setQty(10)" class="btn-press px-2 py-0.5 text-[11px] rounded-md bg-slate-800 text-slate-300">10</button>
+                <button type="button" onclick="setQty(50)" class="btn-press px-2 py-0.5 text-[11px] rounded-md bg-slate-800 text-slate-300">50</button>
+                <button type="button" onclick="setQty(100)" class="btn-press px-2 py-0.5 text-[11px] rounded-md bg-slate-800 text-slate-300">100</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="stepInput('qty', -1)" class="btn-press w-11 h-11 rounded-xl bg-slate-800 active:bg-slate-700 text-white font-bold text-xl shrink-0">-</button>
+              <input type="number" id="qty" value="1" step="1" min="1" inputmode="numeric" oninput="calculate(true)"
+                class="w-full h-11 bg-slate-900 border border-slate-700 rounded-xl text-center text-white font-extrabold text-lg focus:outline-none focus:border-amber-400" />
+              <button type="button" onclick="stepInput('qty', 1)" class="btn-press w-11 h-11 rounded-xl bg-slate-800 active:bg-slate-700 text-white font-bold text-xl shrink-0">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Collapsible Seller Profit Card -->
+        <div class="bg-slate-900/80 border border-amber-500/25 rounded-2xl overflow-hidden stagger-3">
+          <button type="button" onclick="toggleSellerBox()" class="w-full px-4 py-3 flex items-center justify-between text-left">
+            <span class="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+              🔒 มุมมองต้นทุน/กำไรฝั่งคุณ (ไม่ติดในรูป)
+            </span>
+            <svg id="sellerChevron" class="w-4 h-4 text-slate-400 transition-transform duration-200 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <div id="sellerBoxContent" class="px-4 pb-4 pt-1 border-t border-slate-800/80">
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-slate-950 rounded-xl p-2.5 border border-slate-800">
+                <div class="text-[10px] text-slate-400">ทุนแร่เรา</div>
+                <div class="font-bold text-white text-xs sm:text-sm mt-0.5" id="sellerCostThb">49.00 บ.</div>
+              </div>
+              <div class="bg-slate-950 rounded-xl p-2.5 border border-slate-800">
+                <div class="text-[10px] text-slate-400">เรทขายออก</div>
+                <div class="font-bold text-amber-300 text-xs sm:text-sm mt-0.5" id="sellerSellRate">5.00 บ./M</div>
+              </div>
+              <div class="bg-slate-950 rounded-xl p-2.5 border border-slate-800">
+                <div class="text-[10px] text-slate-400">ส่วนต่างรวม</div>
+                <div class="font-extrabold text-rose-400 text-xs sm:text-sm mt-0.5" id="sellerProfitThb">-14.00 บ.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Bottom Action Bar for Mobile -->
+  <div class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-950/90 backdrop-blur-lg border-t border-slate-800/90 px-3.5 py-3 flex gap-2.5">
+    <button type="button" onclick="copyPitchText()" id="copyBtnMobile"
+      class="btn-press flex-1 py-3 px-3 rounded-2xl bg-slate-800 active:bg-slate-700 border border-slate-700 text-white font-bold text-xs flex items-center justify-center gap-1.5">
+      <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+      </svg>
+      คัดลอกข้อความ
+    </button>
+
+    <button type="button" onclick="exportToJPG()"
+      class="btn-press glow-emerald flex-[1.35] py-3 px-4 rounded-2xl bg-emerald-500 active:bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-lg">
+      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+      </svg>
+      บันทึกรูปภาพ (JPG)
+    </button>
+  </div>
+
+  <!-- Image Preview Modal -->
+  <div id="imageModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-3.5">
+    <div class="modal-animate bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-4 sm:p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <h3 class="font-bold text-white text-sm sm:text-base">การ์ดสรุปความคุ้มค่า (JPG)</h3>
+        </div>
+        <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center">✕</button>
+      </div>
+      <div class="rounded-2xl overflow-hidden border border-slate-700 bg-slate-950 mb-3 shadow-inner">
+        <img id="previewImg" src="" alt="Summary Card" class="w-full h-auto block" />
+      </div>
+      <p class="text-[11px] text-slate-400 text-center mb-3">
+        แตะปุ่มดาวน์โหลด หรือ <span class="text-emerald-400 font-semibold">กดค้างที่รูปภาพ</span> เพื่อบันทึกลงอัลบั้มมือถือ
+      </p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <a id="downloadLink" href="#" download="maplestory-ore-deal.jpg"
+          class="btn-press py-3 px-4 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs sm:text-sm text-center">
+          ดาวน์โหลด JPG
+        </a>
+        <button type="button" onclick="closeModal()"
+          class="btn-press py-3 px-4 rounded-xl bg-slate-800 text-white font-bold text-xs sm:text-sm">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let taxRate = 3;
+    let latestData = {};
+    let currentDisplayRate = 5.55;
+    let currentDisplayCheaper = 1.45;
+
+    function animateValue(el, start, end, duration, prefix = '', decimals = 2) {
+      if (Math.abs(end - start) < 0.001) {
+        el.innerText = prefix + formatNum(end, decimals);
+        return;
+      }
+      const startTime = performance.now();
+      function update(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const ease = 1 - Math.pow(1 - progress, 3);
+        const val = start + (end - start) * ease;
+        el.innerText = prefix + formatNum(val, decimals);
+        if (progress < 1) {
+          requestAnimationFrame(update);
+        } else {
+          el.innerText = prefix + formatNum(end, decimals);
+        }
+      }
+      requestAnimationFrame(update);
+    }
+
+    function setTax(rate) {
+      taxRate = rate;
+      const btn3 = document.getElementById('tax3Btn');
+      const btn5 = document.getElementById('tax5Btn');
+      if (rate === 3) {
+        btn3.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500 text-slate-950 shadow transition';
+        btn5.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-400 transition';
+      } else {
+        btn5.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500 text-slate-950 shadow transition';
+        btn3.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-400 transition';
+      }
+      calculate(true);
+    }
+
+    function stepInput(id, delta) {
+      const el = document.getElementById(id);
+      let val = parseFloat(el.value) || 0;
+      val = Math.max(0.1, Math.round((val + delta) * 100) / 100);
+      if (id === 'qty') val = Math.max(1, Math.round(val));
+      el.value = val;
+      calculate(true);
+    }
+
+    function setSellThb(val) {
+      document.getElementById('sellPriceThb').value = val;
+      calculate(true);
+    }
+
+    function setResale(val) {
+      document.getElementById('resaleMeso').value = val;
+      calculate(true);
+    }
+
+    function setQty(val) {
+      document.getElementById('qty').value = val;
+      calculate(true);
+    }
+
+    function resetDefaults() {
+      document.getElementById('marketRate').value = 7;
+      document.getElementById('myCostMeso').value = 7;
+      document.getElementById('sellPriceThb').value = 35;
+      document.getElementById('resaleMeso').value = 6.5;
+      document.getElementById('qty').value = 1;
+      setTax(3);
+    }
+
+    function toggleSellerBox() {
+      const content = document.getElementById('sellerBoxContent');
+      const chevron = document.getElementById('sellerChevron');
+      content.classList.toggle('hidden');
+      chevron.classList.toggle('rotate-180');
+    }
+
+    function formatNum(num, decimals = 2) {
+      return num.toLocaleString('en-US', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function calculate(withAnim = false) {
+      const marketRate = parseFloat(document.getElementById('marketRate').value) || 0;
+      const myCostMeso = parseFloat(document.getElementById('myCostMeso').value) || 0;
+      const sellPriceThb = parseFloat(document.getElementById('sellPriceThb').value) || 0;
+      const resaleMeso = parseFloat(document.getElementById('resaleMeso').value) || 0;
+      const qty = parseInt(document.getElementById('qty').value) || 1;
+
+      const taxMultiplier = 1 - (taxRate / 100);
+      const netMesoPerOre = resaleMeso * taxMultiplier;
+      const taxMesoPerOre = resaleMeso - netMesoPerOre;
+
+      const custEffectiveRate = netMesoPerOre > 0 ? (sellPriceThb / netMesoPerOre) : 0;
+      const cheaperPerM = marketRate - custEffectiveRate;
+      const cheaperPercent = marketRate > 0 ? (cheaperPerM / marketRate) * 100 : 0;
+
+      const totalPayThb = sellPriceThb * qty;
+      const totalNetMeso = netMesoPerOre * qty;
+      const marketValueOfNetMeso = totalNetMeso * marketRate;
+      const totalSavedThb = marketValueOfNetMeso - totalPayThb;
+
+      const myCostThbPerOre = myCostMeso * marketRate;
+      const mySellRatePerM = myCostMeso > 0 ? (sellPriceThb / myCostMeso) : 0;
+      const myTotalProfitThb = (sellPriceThb - myCostThbPerOre) * qty;
+
+      latestData = {
+        marketRate, myCostMeso, sellPriceThb, resaleMeso, qty, taxRate,
+        netMesoPerOre, taxMesoPerOre, custEffectiveRate, cheaperPerM, cheaperPercent,
+        totalPayThb, totalNetMeso, totalSavedThb
+      };
+
+      document.getElementById('badgeQty').innerText = `${qty.toLocaleString()} ก้อน`;
+
+      const rateEl = document.getElementById('custEffectiveRate');
+      if (withAnim) {
+        animateValue(rateEl, currentDisplayRate, custEffectiveRate, 260, '', 2);
+      } else {
+        rateEl.innerText = formatNum(custEffectiveRate, 2);
+      }
+      currentDisplayRate = custEffectiveRate;
+
+      document.getElementById('custNetMesoText').innerText = `สุทธิ ${formatNum(netMesoPerOre, 3)}M/ก้อน`;
+      document.getElementById('marketRefText').innerText = formatNum(marketRate, 1);
+
+      const cheaperEl = document.getElementById('cheaperAmount');
+      const percentEl = document.getElementById('cheaperPercentText');
+
+      if (cheaperPerM >= 0) {
+        cheaperEl.className = 'text-2xl sm:text-4xl font-black text-amber-400 tracking-tight';
+        if (withAnim) {
+          animateValue(cheaperEl, Math.abs(currentDisplayCheaper), cheaperPerM, 260, '-', 2);
+        } else {
+          cheaperEl.innerText = `-${formatNum(cheaperPerM, 2)}`;
+        }
+        percentEl.innerText = `ประหยัด ${formatNum(cheaperPercent, 2)}%`;
+        percentEl.className = 'text-[10px] sm:text-[11px] font-bold text-emerald-400 mt-1 truncate';
+      } else {
+        cheaperEl.className = 'text-2xl sm:text-4xl font-black text-rose-400 tracking-tight';
+        if (withAnim) {
+          animateValue(cheaperEl, Math.abs(currentDisplayCheaper), Math.abs(cheaperPerM), 260, '+', 2);
+        } else {
+          cheaperEl.innerText = `+${formatNum(Math.abs(cheaperPerM), 2)}`;
+        }
+        percentEl.innerText = `แพงกว่าตลาด ${formatNum(Math.abs(cheaperPercent), 2)}%`;
+        percentEl.className = 'text-[10px] sm:text-[11px] font-bold text-rose-400 mt-1 truncate';
+      }
+      currentDisplayCheaper = cheaperPerM;
+
+      document.getElementById('rowBuyPrice').innerText = `${formatNum(sellPriceThb, 0)} บ./ก้อน (รวม ${formatNum(totalPayThb, 0)} บ.)`;
+      document.getElementById('rowResalePrice').innerText = `${Math.round(resaleMeso * 1000000).toLocaleString()} Meso`;
+      document.getElementById('rowTaxRate').innerText = taxRate;
+      document.getElementById('rowTaxDeduct').innerText = `-${Math.round(taxMesoPerOre * 1000000).toLocaleString()} Meso`;
+      document.getElementById('rowNetTotalMeso').innerText = `${formatNum(totalNetMeso, 3)}M (${Math.round(totalNetMeso * 1000000).toLocaleString()})`;
+
+      const savedEl = document.getElementById('rowTotalSavedThb');
+      if (totalSavedThb >= 0) {
+        savedEl.innerText = `+${formatNum(totalSavedThb, 2)} บาท`;
+        savedEl.className = 'font-extrabold text-amber-400';
+      } else {
+        savedEl.innerText = `${formatNum(totalSavedThb, 2)} บาท`;
+        savedEl.className = 'font-extrabold text-rose-400';
+      }
+
+      document.getElementById('sellerCostThb').innerText = `${formatNum(myCostThbPerOre, 2)} บ.`;
+      document.getElementById('sellerSellRate').innerText = `${formatNum(mySellRatePerM, 2)} บ./M`;
+
+      const profitEl = document.getElementById('sellerProfitThb');
+      if (myTotalProfitThb >= 0) {
+        profitEl.innerText = `+${formatNum(myTotalProfitThb, 2)} บ.`;
+        profitEl.className = 'font-extrabold text-emerald-400 text-xs sm:text-sm mt-0.5';
+      } else {
+        profitEl.innerText = `${formatNum(myTotalProfitThb, 2)} บ.`;
+        profitEl.className = 'font-extrabold text-rose-400 text-xs sm:text-sm mt-0.5';
+      }
+    }
+
+    function copyPitchText() {
+      const d = latestData;
+      const text = `🍁 โปรแร่ฟอกเอ็ม MapleStory (คุ้มกว่าซื้อเอ็มสด!)\n` +
+        `• รับแร่ราคา: ${formatNum(d.sellPriceThb, 0)} บาท/ก้อน (จำนวน ${d.qty} ก้อน = ${formatNum(d.totalPayThb, 0)} บาท)\n` +
+        `• เอาไปตั้งร้านขายต่อ: ${formatNum(d.resaleMeso, 2)}M / ก้อน\n` +
+        `• หักภาษีตั้งร้าน ${d.taxRate}% เหลือเข้าตัวสุทธิ: ${formatNum(d.totalNetMeso, 3)}M\n` +
+        `✅ เฉลี่ยได้เงินเอ็มตกแค่ 1M = ${formatNum(d.custEffectiveRate, 2)} บาท\n` +
+        `🔥 ถูกกว่าราคาตลาด (${formatNum(d.marketRate, 2)} บ.) ถึง ${formatNum(d.cheaperPerM, 2)} บาท/M (ประหยัดไป ${formatNum(d.cheaperPercent, 1)}%)`;
+
+      navigator.clipboard.writeText(text).then(() => {
+        ['copyBtnMobile', 'copyBtnDesktop'].forEach(id => {
+          const btn = document.getElementById(id);
+          if (!btn) return;
+          const oldHtml = btn.innerHTML;
+          btn.innerHTML = '✅ คัดลอกแล้ว!';
+          setTimeout(() => btn.innerHTML = oldHtml, 1800);
+        });
+      });
+    }
+
+    function roundRect(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    function exportToJPG() {
+      const d = latestData;
+      const canvas = document.createElement('canvas');
+      canvas.width = 1200;
+      canvas.height = 940;
+      const ctx = canvas.getContext('2d');
+
+      const bgGrad = ctx.createLinearGradient(0, 0, 1200, 940);
+      bgGrad.addColorStop(0, '#064e3b');
+      bgGrad.addColorStop(0.45, '#0f172a');
+      bgGrad.addColorStop(1, '#020617');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, 1200, 940);
+
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
+      ctx.lineWidth = 4;
+      roundRect(ctx, 28, 28, 1144, 884, 32);
+      ctx.stroke();
+
+      ctx.fillStyle = '#34d399';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillText('MAPLESTORY CLASSIC WORLD • ORE DEAL SUMMARY', 70, 95);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 46px sans-serif';
+      ctx.fillText('สรุปความคุ้มค่าซื้อแร่ตั้งร้านขายต่อ', 70, 155);
+
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.2)';
+      roundRect(ctx, 900, 108, 230, 56, 28);
+      ctx.fill();
+      ctx.fillStyle = '#6ee7b7';
+      ctx.font = 'bold 26px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`จำนวน ${d.qty.toLocaleString()} ก้อน`, 1015, 145);
+      ctx.textAlign = 'left';
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(70, 190);
+      ctx.lineTo(1130, 190);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
+      roundRect(ctx, 70, 220, 510, 240, 24);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.4)';
+      ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '24px sans-serif';
+      ctx.fillText('ราคาเฉลี่ยเงินเอ็มที่ลูกค้าได้รับ', 105, 270);
+
+      ctx.fillStyle = '#34d399';
+      ctx.font = 'bold 76px sans-serif';
+      ctx.fillText(`${formatNum(d.custEffectiveRate, 2)}`, 105, 360);
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.fillText('บาท / 1M', 320, 360);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '22px sans-serif';
+      ctx.fillText(`ได้เอ็มสุทธิ ${formatNum(d.netMesoPerOre, 3)}M (หักภาษี ${d.taxRate}% แล้ว)`, 105, 420);
+
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
+      roundRect(ctx, 620, 220, 510, 240, 24);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.4)';
+      ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '24px sans-serif';
+      ctx.fillText(`ถูกกว่าราคาตลาด (${formatNum(d.marketRate, 2)} บ./1M)`, 655, 270);
+
+      const diffPrefix = d.cheaperPerM >= 0 ? '-' : '+';
+      ctx.fillStyle = d.cheaperPerM >= 0 ? '#fbbf24' : '#fb7185';
+      ctx.font = 'bold 76px sans-serif';
+      ctx.fillText(`${diffPrefix}${formatNum(Math.abs(d.cheaperPerM), 2)}`, 655, 360);
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.fillText('บาท / 1M', 895, 360);
+
+      ctx.fillStyle = d.cheaperPerM >= 0 ? '#34d399' : '#fb7185';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillText(
+        d.cheaperPerM >= 0
+          ? `ประหยัดไป ${formatNum(d.cheaperPercent, 2)}% ทันที!`
+          : `แพงกว่าตลาด ${formatNum(Math.abs(d.cheaperPercent), 2)}%`,
+        655, 420
+      );
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      roundRect(ctx, 70, 495, 1060, 355, 24);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(51, 65, 85, 0.8)';
+      ctx.stroke();
+
+      const rows = [
+        { label: 'ราคาแร่ที่ซื้อ:', value: `${formatNum(d.sellPriceThb, 2)} บาท / ก้อน (รวม ${formatNum(d.totalPayThb, 2)} บาท)`, color: '#ffffff' },
+        { label: 'ตั้งร้านขายในราคา:', value: `${Math.round(d.resaleMeso * 1000000).toLocaleString()} Meso / ก้อน`, color: '#e2e8f0' },
+        { label: `หักภาษีตั้งร้าน (${d.taxRate}%):`, value: `-${Math.round(d.taxMesoPerOre * 1000000).toLocaleString()} Meso / ก้อน`, color: '#fb7185' },
+        { label: 'เงินเอ็มสุทธิเข้าตัวลูกค้า:', value: `${Math.round(d.totalNetMeso * 1000000).toLocaleString()} Meso (${formatNum(d.totalNetMeso, 3)}M)`, color: '#34d399' },
+        { label: 'ประหยัดเงินสดรวมทั้งหมด:', value: `${d.totalSavedThb >= 0 ? '+' : ''}${formatNum(d.totalSavedThb, 2)} บาท`, color: '#fbbf24' }
+      ];
+
+      let startY = 558;
+      rows.forEach((r) => {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '26px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(r.label, 110, startY);
+
+        ctx.fillStyle = r.color;
+        ctx.font = 'bold 28px sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(r.value, 1090, startY);
+        startY += 62;
+      });
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#64748b';
+      ctx.font = '20px sans-serif';
+      ctx.fillText('คำนวณจากเรทภาษีตั้งร้าน Free Market • MapleStory Classic World', 600, 892);
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
+      const previewImg = document.getElementById('previewImg');
+      const downloadLink = document.getElementById('downloadLink');
+      const filename = `ore-deal-${formatNum(d.custEffectiveRate, 2)}thb.jpg`;
+
+      previewImg.src = dataUrl;
+      downloadLink.href = dataUrl;
+      downloadLink.download = filename;
+
+      document.getElementById('imageModal').classList.remove('hidden');
+
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    function closeModal() {
+      document.getElementById('imageModal').classList.add('hidden');
+    }
+
+    calculate(false);
+  </script>
+</body>
+</html>
